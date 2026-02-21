@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+  <title>POSS by AAL - Clean Bright</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap');
+    
+    body { 
+      font-family: 'Plus Jakarta Sans', sans-serif; 
+      background-color: #F8FAFC; 
+      color: #1E293B; 
+      height: 100vh; 
+      overflow: hidden; 
+    }
+
+    .clean-card { 
+      background: white; 
+      border-radius: 24px; 
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      transition: all 0.3s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-colorful {
+      background: linear-gradient(135deg, #6366F1 0%, #A855F7 100%);
+      color: white;
+      transition: all 0.3s;
+    }
+
+    .btn-colorful:hover {
+      filter: brightness(1.1);
+      transform: scale(1.02);
+    }
+
+    .sidebar-pos {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid #E2E8F0;
+    }
+
+    /* Stok Overlay */
+    #tab-stock { 
+      position: fixed; inset: 0; background: #F8FAFC; z-index: 100; display: none; 
+    }
+    #tab-stock.active { display: flex; flex-direction: column; animation: fadeIn 0.3s ease; }
+
+    .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    
+    .price-tag {
+      background: #F1F5F9;
+      color: #6366F1;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-weight: 800;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</head>
+<body class="flex flex-col">
+
+  <header class="h-20 px-10 flex items-center justify-between bg-white border-b border-slate-100 shadow-sm z-50">
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 bg-gradient-to-tr from-pink-500 via-purple-500 to-indigo-500 rounded-2xl flex items-center justify-center shadow-lg transform -rotate-3">
+        <i class="fas fa-gem text-white text-xl"></i>
+      </div>
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tighter text-slate-800">POSS <span class="text-indigo-600">by AAL</span></h1>
+        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Premium Business Suite</p>
+      </div>
+    </div>
+    
+    <div class="flex items-center gap-6">
+      <button onclick="openStock()" class="flex items-center gap-2 px-6 py-3 rounded-2xl bg-slate-50 text-slate-600 text-xs font-bold hover:bg-indigo-50 hover:text-indigo-600 transition-all">
+        <i class="fas fa-box-open"></i> Manajemen Stok
+      </button>
+      <div class="h-8 w-[1px] bg-slate-200"></div>
+      <button onclick="loadData()" class="text-slate-400 hover:text-indigo-600"><i class="fas fa-sync-alt text-lg"></i></button>
+    </div>
+  </header>
+
+  <main class="flex-1 flex overflow-hidden">
+    
+    <section class="flex-1 p-8 overflow-y-auto bg-[#F8FAFC]">
+      <div class="max-w-6xl mx-auto">
+        <div class="flex items-center justify-between mb-10">
+          <h2 class="text-3xl font-extrabold text-slate-800 tracking-tight">Pilih <span class="text-indigo-600">Produk</span></h2>
+          <div class="relative w-80">
+            <i class="fas fa-search absolute left-5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="search" oninput="renderProducts()" placeholder="Cari item..." class="w-full bg-white border-none rounded-2xl py-4 pl-14 pr-6 shadow-sm focus:ring-2 focus:ring-indigo-500/20 transition-all text-sm outline-none">
+          </div>
+        </div>
+        
+        <div id="grid-produk" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
+          </div>
+      </div>
+    </section>
+
+    <aside class="w-[420px] sidebar-pos flex flex-col shadow-2xl">
+      <div class="p-8">
+        <div class="flex justify-between items-center mb-6">
+          <h3 class="font-extrabold text-slate-800 text-lg">Daftar Belanja</h3>
+          <span id="cart-count" class="bg-indigo-100 text-indigo-600 px-3 py-1 rounded-full text-xs font-black">0 Items</span>
+        </div>
+        <div class="h-[1px] bg-slate-100 w-full"></div>
+      </div>
+
+      <div id="cart-items" class="flex-1 overflow-y-auto px-8 space-y-4 scroll-hide">
+        </div>
+
+      <div class="p-8 space-y-6 bg-white">
+        <div class="space-y-2">
+          <div class="flex justify-between text-slate-400 text-xs font-bold uppercase tracking-widest">
+            <span>Subtotal Tagihan</span>
+          </div>
+          <h4 id="total-text" class="text-4xl font-extrabold text-slate-800 tracking-tighter">Rp 0</h4>
+        </div>
+        <button onclick="openPaymentModal()" id="btn-checkout" disabled class="btn-colorful w-full py-5 rounded-3xl font-black uppercase tracking-widest text-sm shadow-xl shadow-indigo-500/30 disabled:opacity-30 disabled:grayscale transition-all">
+          Proses Transaksi <i class="fas fa-arrow-right ml-2"></i>
+        </button>
+      </div>
+    </aside>
+
+  </main>
+
+  <div id="tab-stock">
+    <div class="p-8 flex items-center justify-between bg-white border-b border-slate-100 shadow-sm">
+      <h2 class="text-3xl font-black text-slate-800">Inventory <span class="text-pink-500">System</span></h2>
+      <button onclick="closeStock()" class="w-12 h-12 rounded-2xl bg-slate-50 hover:bg-pink-500 hover:text-white transition-all flex items-center justify-center">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-10 bg-[#F8FAFC]">
+      <div class="bg-white rounded-[32px] shadow-sm border border-slate-100 overflow-hidden">
+        <table class="w-full text-left">
+          <thead class="bg-slate-50 text-[10px] uppercase font-bold text-slate-400 tracking-widest">
+            <tr>
+              <th class="p-8">Informasi Produk</th>
+              <th class="p-8 text-center">Harga</th>
+              <th class="p-8 text-center">Stok</th>
+              <th class="p-8 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="stock-list" class="divide-y divide-slate-50"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-pay" class="fixed inset-0 z-[200] hidden items-center justify-center bg-slate-900/40 backdrop-blur-md">
+    <div class="bg-white w-full max-w-md rounded-[40px] p-10 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.3)] border border-white animate__animated animate__zoomIn">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4">
+          <i class="fas fa-wallet text-2xl"></i>
+        </div>
+        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Total Dibayar</p>
+        <h2 id="pay-total-display" class="text-5xl font-extrabold text-slate-800 tracking-tighter">Rp 0</h2>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 mb-8">
+        <button onclick="setMethod('TUNAI')" id="m-TUNAI" class="p-4 rounded-2xl border-2 border-slate-100 font-bold text-[10px] bg-white text-slate-400 transition-all">TUNAI</button>
+        <button onclick="setMethod('QRIS')" id="m-QRIS" class="p-4 rounded-2xl border-2 border-slate-100 font-bold text-[10px] bg-white text-slate-400 transition-all">QRIS</button>
+        <button onclick="setMethod('DEBIT')" id="m-DEBIT" class="p-4 rounded-2xl border-2 border-slate-100 font-bold text-[10px] bg-white text-slate-400 transition-all">DEBIT</button>
+      </div>
+
+      <div id="cash-area" class="space-y-4">
+        <input type="text" id="input-cash" oninput="validatePayment()" class="w-full bg-slate-50 rounded-3xl py-6 text-4xl font-extrabold text-center outline-none border-2 border-transparent focus:border-indigo-500 focus:bg-white transition-all" placeholder="0">
+        <div class="flex justify-between items-center px-4">
+          <span class="text-xs font-bold text-slate-400">KEMBALIAN</span>
+          <span id="txt-change" class="text-2xl font-extrabold text-emerald-500">Rp 0</span>
+        </div>
+      </div>
+
+      <input type="text" id="input-reff" oninput="validatePayment()" class="hidden w-full bg-slate-50 rounded-3xl py-6 text-2xl font-extrabold text-center outline-none border-2 border-indigo-500 uppercase" placeholder="KODE REFF">
+
+      <div class="flex gap-4 mt-10">
+        <button onclick="closeModal('modal-pay')" class="flex-1 py-4 font-bold text-slate-400 hover:text-slate-600">Batal</button>
+        <button onclick="submitTransaction()" id="btn-submit" disabled class="flex-[2] btn-colorful py-5 rounded-3xl font-black uppercase text-xs tracking-widest">Selesaikan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-adjust" class="fixed inset-0 z-[210] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-sm rounded-[40px] p-10 shadow-2xl border border-white">
+      <h3 id="adj-name" class="text-center font-extrabold text-xl text-slate-800 mb-8 uppercase tracking-tight">Update Stok</h3>
+      <input type="number" id="adj-qty" class="w-full bg-slate-50 text-center text-7xl font-extrabold outline-none border-b-4 border-indigo-500 mb-10 pb-2 rounded-xl py-4">
+      <div class="flex gap-4">
+        <button onclick="closeModal('modal-adjust')" class="flex-1 py-4 text-slate-400 font-bold text-xs uppercase">Batal</button>
+        <button onclick="confirmAdjust()" id="btn-save-stock" class="flex-1 bg-slate-800 text-white py-4 rounded-2xl font-bold text-xs uppercase">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbzsvWYBvFW1cm_fCRgzV9vM8Mw7Rdpjt1C6J7-I2ERqk-3CYWLXKogRiE_NfQmlcAVheA/exec";
+    let products = [], cart = [], currentMethod = 'TUNAI', editingId = null;
+
+    window.onload = () => loadData();
+
+    async function loadData() {
+        try {
+            const res = await fetch(`${API_URL}?action=getdata`);
+            products = await res.json();
+            renderProducts();
+            if(document.getElementById('tab-stock').classList.contains('active')) renderStock();
+        } catch (e) { console.error("Cloud Error"); }
+    }
+
+    function renderProducts() {
+        const q = document.getElementById('search').value.toLowerCase();
+        const grid = document.getElementById('grid-produk');
+        grid.innerHTML = products.filter(p => p.nama.toLowerCase().includes(q)).map(p => {
+            const inCart = cart.find(c => c.id === p.id);
+            const ds = p.stok - (inCart ? inCart.qty : 0);
+            return `
+            <div onclick="${ds > 0 ? `addToCart(${p.id})` : ''}" class="clean-card product-card p-5 cursor-pointer relative group ${ds <= 0 ? 'opacity-40 grayscale' : ''}">
+                <div class="h-44 rounded-2xl overflow-hidden mb-5 bg-slate-50 relative">
+                    <img src="${p.gambar_url}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                    <div class="absolute top-3 right-3 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[9px] font-black shadow-sm">
+                        STOK: ${ds}
+                    </div>
+                </div>
+                <h4 class="text-xs font-extrabold uppercase text-slate-700 mb-2 truncate">${p.nama}</h4>
+                <div class="flex justify-between items-center">
+                    <span class="price-tag text-xs italic">Rp ${p.harga.toLocaleString('id-ID')}</span>
+                    <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
+                        <i class="fas fa-plus text-[10px]"></i>
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function addToCart(id) {
+        const p = products.find(i => i.id == id);
+        const inCart = cart.find(i => i.id == id);
+        if (inCart) { if(inCart.qty < p.stok) inCart.qty++; } else { cart.push({...p, qty: 1}); }
+        updateCart(); renderProducts();
+    }
+
+    function updateCart() {
+        const total = cart.reduce((s, i) => s + (i.harga * i.qty), 0);
+        document.getElementById('total-text').innerText = "Rp " + total.toLocaleString('id-ID');
+        document.getElementById('cart-count').innerText = cart.length + " Items";
+        document.getElementById('btn-checkout').disabled = cart.length === 0;
+        document.getElementById('cart-items').innerHTML = cart.map(i => `
+            <div class="flex items-center gap-4 bg-white p-4 rounded-[20px] border border-slate-100 shadow-sm animate__animated animate__fadeInRight animate__faster">
+                <div class="w-12 h-12 rounded-xl overflow-hidden bg-slate-50 border border-slate-100"><img src="${i.gambar_url}" class="w-full h-full object-cover"></div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-[10px] font-extrabold uppercase truncate text-slate-800">${i.nama}</p>
+                    <p class="text-[11px] text-indigo-600 font-extrabold">Rp ${(i.harga * i.qty).toLocaleString('id-ID')}</p>
+                </div>
+                <div class="flex items-center bg-slate-50 rounded-xl p-1 border border-slate-100">
+                    <button onclick="changeQty(${i.id},-1)" class="w-6 h-6 text-[10px] font-bold text-slate-400 hover:text-red-500">-</button>
+                    <input type="number" value="${i.qty}" onchange="manualQty(${i.id}, this.value)" class="w-8 bg-transparent text-center text-[10px] font-extrabold outline-none text-slate-800 qty-input">
+                    <button onclick="changeQty(${i.id},1)" class="w-6 h-6 text-[10px] font-bold text-slate-400 hover:text-indigo-600">+</button>
+                </div>
+            </div>`).join('');
+    }
+
+    function changeQty(id, d) {
+        const i = cart.find(x => x.id == id);
+        const p = products.find(x => x.id == id);
+        i.qty += d;
+        if(i.qty > p.stok) i.qty = p.stok;
+        if(i.qty <= 0) cart = cart.filter(x => x.id != id);
+        updateCart(); renderProducts();
+    }
+
+    function manualQty(id, v) {
+        const i = cart.find(x => x.id == id);
+        const p = products.find(x => x.id == id);
+        let n = parseInt(v);
+        if (isNaN(n) || n <= 0) cart = cart.filter(x => x.id != id);
+        else if (n > p.stok) i.qty = p.stok;
+        else i.qty = n;
+        updateCart(); renderProducts();
+    }
+
+    function openStock() {
+        document.getElementById('tab-stock').classList.add('active');
+        renderStock();
+    }
+
+    function closeStock() {
+        document.getElementById('tab-stock').classList.remove('active');
+        renderProducts();
+    }
+
+    function renderStock() {
+        document.getElementById('stock-list').innerHTML = products.map(p => `
+            <tr class="hover:bg-slate-50 transition-all">
+                <td class="p-6">
+                    <div class="flex items-center gap-6">
+                        <div class="w-14 h-14 rounded-xl overflow-hidden border border-slate-100 shadow-sm"><img src="${p.gambar_url}" class="w-full h-full object-cover"></div>
+                        <div>
+                          <p class="font-extrabold uppercase text-[11px] text-slate-800">${p.nama}</p>
+                          <p class="text-[9px] text-slate-400 font-bold">Item ID: #${p.id}</p>
+                        </div>
+                    </div>
+                </td>
+                <td class="p-6 text-center text-indigo-600 font-black text-xs italic">Rp ${p.harga.toLocaleString('id-ID')}</td>
+                <td class="p-6 text-center"><span class="px-4 py-1.5 bg-slate-100 rounded-lg font-bold text-xs text-slate-600">${p.stok} UNIT</span></td>
+                <td class="p-6 text-center">
+                    <button onclick="openAdjust(${p.id}, '${p.nama}', ${p.stok})" class="text-[10px] font-black uppercase text-indigo-500 hover:underline">Edit Stok</button>
+                </td>
+            </tr>`).join('');
+    }
+
+    function openAdjust(id, n, s) {
+        editingId = id; document.getElementById('adj-name').innerText = n;
+        document.getElementById('adj-qty').value = s;
+        document.getElementById('modal-adjust').style.display = 'flex';
+    }
+
+    async function confirmAdjust() {
+        const btn = document.getElementById('btn-save-stock'); btn.innerText = "...";
+        await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'adjustStock', id: editingId, qtyTambah: document.getElementById('adj-qty').value }) });
+        closeModal('modal-adjust'); loadData(); btn.innerText = "Simpan";
+    }
+
+    function openPaymentModal() {
+        const total = cart.reduce((s, i) => s + (i.harga * i.qty), 0);
+        document.getElementById('pay-total-display').innerText = "Rp " + total.toLocaleString('id-ID');
+        document.getElementById('modal-pay').style.display = 'flex';
+        resetPaymentFields();
+    }
+
+    function resetPaymentFields() {
+        currentMethod = 'TUNAI';
+        document.getElementById('input-cash').value = "";
+        document.getElementById('input-reff').value = "";
+        document.getElementById('txt-change').innerText = "Rp 0";
+        setMethod('TUNAI');
+    }
+
+    function setMethod(m) {
+        currentMethod = m;
+        document.querySelectorAll('#modal-pay button').forEach(b => {
+          if(b.id && b.id.startsWith('m-')) {
+            b.className = "p-4 rounded-2xl border-2 border-slate-100 font-bold text-[10px] bg-white text-slate-400 transition-all";
+          }
+        });
+        document.getElementById('m-'+m).className = "p-4 rounded-2xl border-2 border-indigo-600 font-bold text-[10px] bg-indigo-50 text-indigo-600 transition-all";
+        document.getElementById('cash-area').classList.toggle('hidden', m !== 'TUNAI');
+        document.getElementById('input-reff').classList.toggle('hidden', m === 'TUNAI');
+        validatePayment();
+    }
+
+    function validatePayment() {
+        const total = cart.reduce((s, i) => s + (i.harga * i.qty), 0);
+        const btn = document.getElementById('btn-submit');
+        if (currentMethod === 'TUNAI') {
+            let val = document.getElementById('input-cash').value.replace(/\./g, '').replace(/[^0-9]/g, '');
+            document.getElementById('input-cash').value = val ? Number(val).toLocaleString('id-ID') : "";
+            const b = parseInt(val) || 0;
+            const k = b - total;
+            document.getElementById('txt-change').innerText = "Rp " + (k > 0 ? k.toLocaleString('id-ID') : 0);
+            btn.disabled = (b < total);
+        } else {
+            btn.disabled = (document.getElementById('input-reff').value.length < 3);
+        }
+    }
+
+    async function submitTransaction() {
+        const btn = document.getElementById('btn-submit'); btn.innerText = "Proses..."; btn.disabled = true;
+        const payload = {
+            action: 'addTransaction',
+            total: cart.reduce((s, i) => s + (i.harga * i.qty), 0),
+            metode: currentMethod,
+            reff: document.getElementById('input-reff').value,
+            items: cart.map(i => ({ id: i.id, nama: i.nama, qty: i.qty }))
+        };
+        const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+        const result = await res.json();
+        if(result.status === 'success') {
+            confetti({ particleCount: 200, spread: 80, origin: { y: 0.7 }, colors: ['#6366F1', '#EC4899', '#10B981'] });
+            cart = []; updateCart(); closeModal('modal-pay'); loadData();
+        }
+        btn.innerText = "Selesaikan";
+    }
+
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+  </script>
+</body>
+</html>
